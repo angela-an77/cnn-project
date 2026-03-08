@@ -1,8 +1,10 @@
 import os
 from pathlib import Path
 import time
+import json
 
 import tensorflow as tf
+from tensorflow.keras.callbacks import EarlyStopping
 import yaml
 from sklearn.preprocessing import MultiLabelBinarizer
 
@@ -13,7 +15,7 @@ CHANNELS = 3
 BATCH_SIZE = 32
 AUTOTUNE = tf.data.AUTOTUNE
 SHUFFLE_BUFFER_SIZE = 1024
-TIME_STAMP = time.strftime("%Y_%m_%d_%H_%M")
+TIME_STAMP = time.strftime("%d_%H_%M_%m_%Y")
 
 # Supresses some informational messages & warnings.
 os.environ["TF_CPP_MIN_LOG_LEVEL"]="3"
@@ -142,7 +144,7 @@ class Model():
         self.model.add(tf.keras.layers.Dense(83))
 
         self.optimizer = tf.keras.optimizers.Adam(learning_rate = 0.0001)
-        self.loss = tf.keras.losses.BinaryFocalCrossentropy
+        self.loss = tf.keras.losses.BinaryFocalCrossentropy()
         self.model.compile(
             optimizer = self.optimizer,
             loss = self.loss,
@@ -157,19 +159,44 @@ class Model():
             ]
         )
 
+def train(model, train, epochs, verbose, validation):
+    early_stop = EarlyStopping(
+        monitor="val_auc",
+        mode="max",
+        patience=5,
+        restore_best_weights=True
+    )
+
+    history = model.model.fit(
+        train,
+        epochs = epochs,
+        verbose = verbose,
+        validation_data = validation,
+        callbacks = [early_stop]
+    )
+    return history
+
 def main():
     model = Model(INPUT_SHAPE)
-    model.model.summary()
-
-    model.model.fit(
-        train_ds,
-        validation_data = valid_ds,
-        epochs = 20,
-        verbose = 1,
-        callbacks = [
-            tf.keras.callbacks.CSVLogger(f"saves/{TIME_STAMP}.csv"),
-        ],
+    #model.model.summary()
+    history = train(
+        model,
+        train=train_ds,
+        epochs=20,
+        verbose=1,
+        validation=valid_ds
     )
+    file_path = f"{TIME_STAMP}.json"
+    
+    model.model.save(f"saved_models/{TIME_STAMP}.keras")
+    
+    data = {
+        "description": "Important features: base line model",
+        "history": history.history
+    }
+    with open(file_path, "w") as f:
+        json.dump(data, f, indent=4)
+        print(f"File '{file_path}' created and written to successfully.")
 
 if __name__ == "__main__":
     main()
