@@ -91,6 +91,29 @@ def create_dataset(filenames, labels, is_training=True):
 train_ds = create_dataset(train_images, bin_train_labels)
 valid_ds = create_dataset(valid_images, bin_valid_labels)
 
+############ LOSS FUNCTION ############
+
+# custom sigmoid focal cross-entropy loss function
+@tf.keras.utils.register_keras_serializable() 
+def sigmoid_focal_crossentropy(y_true, y_pred, gamma=2.0, alpha=0.9): # focusing parameter, class weighting
+    y_true = tf.cast(y_true, tf.float32)
+    # no infinities
+    y_pred = tf.clip_by_value(y_pred, 1e-7, 1-1e-7)
+
+    # binary cross-entropy --> computes separate loss for each label
+    ce_loss = - (y_true * tf.math.log(y_pred) + (1 - y_true) * tf.math.log(1 - y_pred))
+
+    # predicated probability of true value
+    p_t = y_true * y_pred + (1 - y_true) * (1 - y_pred)
+    # modulate loss by difficulty/uncertainty --> will focus on more difficult/uncertain
+    focal_factor = tf.pow(1 - p_t, gamma)
+
+    # upweight (increase loss factor) positives and downweight abundant negatives
+    alpha_factor = y_true * alpha + (1 - y_true) * (1 - alpha)
+
+    loss = alpha_factor * focal_factor * ce_loss
+    # average weighted losses
+    return tf.reduce_mean(loss)
 
 
 ############ MAKE MODEL ############
@@ -144,7 +167,7 @@ class Model():
         self.model.add(tf.keras.layers.Dense(83))
 
         self.optimizer = tf.keras.optimizers.Adam(learning_rate = 0.0001)
-        self.loss = tf.keras.losses.BinaryFocalCrossentropy()
+        self.loss = sigmoid_focal_crossentropy
         self.model.compile(
             optimizer = self.optimizer,
             loss = self.loss,
@@ -191,7 +214,7 @@ def main():
     model.model.save(f"saved_models/{TIME_STAMP}.keras")
     
     data = {
-        "description": "Important features: base line model",
+        "description": "Important features: custom sigmoid focal cross entropy loss function",
         "history": history.history
     }
     with open(file_path, "w") as f:
