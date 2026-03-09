@@ -10,9 +10,9 @@ import yaml
 from sklearn.preprocessing import MultiLabelBinarizer
 import matplotlib.pyplot as plt
 
-INPUT_SHAPE = (240, 240, 3)
+INPUT_SHAPE = (250, 250, 3)
 BATCH_SIZE = 32
-IMG_SIZE = 240
+IMG_SIZE = 250
 CHANNELS = 3
 BATCH_SIZE = 32
 AUTOTUNE = tf.data.AUTOTUNE
@@ -106,8 +106,8 @@ class Model():
         self.model.add(tf.keras.layers.ZeroPadding2D(2))
         self.model.add(tf.keras.layers.Conv2D(
             filters = 36, # output channels
-            kernel_size = 12,
-            strides = 4
+            kernel_size = 13,
+            strides = 5
         ))
         self.model.add(tf.keras.layers.ZeroPadding2D(2))
         self.model.add(tf.keras.layers.Conv2D(
@@ -116,13 +116,13 @@ class Model():
             strides = 1
         ))
         self.model.add(tf.keras.layers.MaxPool2D(
-            pool_size = 2,
+            pool_size = 3,
             strides = 2
         ))
         self.model.add(tf.keras.layers.ZeroPadding2D(2))
         self.model.add(tf.keras.layers.Conv2D(
             filters = 156,
-            kernel_size = 2,
+            kernel_size = 3,
             strides = 1
         ))
         self.model.add(tf.keras.layers.MaxPool2D(
@@ -146,7 +146,7 @@ class Model():
         self.model.add(tf.keras.layers.Flatten())
 
         self.model.add(tf.keras.layers.Dense(256, activation="relu"))
-        self.model.add(tf.keras.layers.Dropout(0.5))
+        #self.model.add(tf.keras.layers.Dropout(0.5))
 
         self.model.add(tf.keras.layers.Dense(83, activation="sigmoid"))
 
@@ -209,7 +209,7 @@ def main():
     history = history.history
     
     data = {
-        "description": "Important features: less dense layers, flatten, and dropout",
+        "description": "Important features: bigger image, odd number kernel",
         "history": history
     }
     with open(file_path, "w") as f:
@@ -222,7 +222,7 @@ def main():
     plt.plot(history['auc'], label='train_auc')
     plt.plot(history['val_auc'], label='val_auc')
     plt.xlabel('Epoch')
-    plt.title('Training and Validation AUC/Loss: Important features: less dense layers, flatten, and dropout')
+    plt.title('Training and Validation AUC/Loss: Important features: bigger image, odd number kernel')
     plt.legend()
     plt.show()
 
